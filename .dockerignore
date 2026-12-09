@@ -1,0 +1,17 @@
+.git
+.gitignore
+Dockerfile
+README.md
+*.md
+*.log
+.env
+.env.*
+*.tfstate
+*.tfstate.*
+.terraform
+coverage.out
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
