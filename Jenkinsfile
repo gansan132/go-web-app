@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         APP_NAME = 'secure-devsecops-go-app'
-        IMAGE_TAG = 'jenkins-${BUILD_NUMBER}'
+        IMAGE_TAG = "jenkins-${BUILD_NUMBER}"
         IMAGE_NAME = "${APP_NAME}:${IMAGE_TAG}"
         REPORT_DIR = 'security/reports'
     }
@@ -50,12 +50,14 @@ pipeline {
         stage('Dependency-Check') {
             steps {
                 sh '''
-                    dependency-check \
-                      --project "Secure-DevSecOps-Go-App" \
-                      --scan . \
-                      --format HTML \
-                      --format JSON \
-                      --out "$REPORT_DIR/dependency-check"
+                   dependency-check \
+                     --project "Secure-DevSecOps-Go-App" \
+                     --scan . \
+                     --data /var/lib/jenkins/.dependency-check-data \
+                     --noupdate \
+                     --format HTML \
+                     --format JSON \
+                     --out "$REPORT_DIR/dependency-check"
                 '''
             }
         }
@@ -63,8 +65,7 @@ pipeline {
         stage('Go Vulnerability Scan') {
             steps {
                 sh '''
-                    govulncheck ./... \
-                      2>&1 | tee "$REPORT_DIR/govulncheck-report.txt"
+                    bash -o pipefail -c "govulncheck ./... 2>&1 | tee '$REPORT_DIR/govulncheck-report.txt'"
                 '''
             }
         }
