@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: secure-devsecops-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/gansan132/go-web-app.git
+    targetRevision: main
+    path: gitops/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: secure-devsecops
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - Prune=false
