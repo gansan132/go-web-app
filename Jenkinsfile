@@ -151,6 +151,100 @@ pipeline {
                 '''
             }
         }
+
+        stage('Update GitOps Manifest') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'github-gitops-push',
+                        usernameVariable: 'GIT_USERNAME',
+                        passwordVariable: 'GIT_PASSWORD'
+                    )
+                ]) {
+                    sh '''#!/usr/bin/env bash
+                        set -euo pipefail
+                        set +x
+
+                        echo "Updating GitOps deployment image..."
+
+                        ASKPASS_FILE="$(mktemp)"
+
+                        cleanup_git() {
+                            rm -f "$ASKPASS_FILE"
+                            unset GIT_USERNAME GIT_PASSWORD
+                        }
+                        trap cleanup_git EXIT
+
+                        cat > "$ASKPASS_FILE" <<'ASKPASS'
+#!/bin/sh
+case "$1" in
+    *Username*) printf '%s\\n' "$GIT_USERNAME" ;;
+    *Password*) printf '%s\\n' "$GIT_PASSWORD" ;;
+    *) exit 1 ;;
+esac
+ASKPASS
+
+                        chmod 700 "$ASKPASS_FILE"
+                        export GIT_ASKPASS="$ASKPASS_FILE"
+                        export GIT_TERMINAL_PROMPT=0
+
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins@localhost"
+
+                        python3 - "$ECR_URI" "$IMAGE_TAG" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+ecr_uri, image_tag = sys.argv[1:3]
+manifest = Path("gitops/k8s/deployment.yaml")
+content = manifest.read_text()
+
+pattern = re.compile(
+    r"(?m)^(\\s*image:\\s*)"
+    + re.escape(ecr_uri)
+    + r":[^\\s#]+(\\s*(?:#.*)?)$"
+)
+
+updated, count = pattern.subn(
+    lambda match: f"{match.group(1)}{ecr_uri}:{image_tag}{match.group(2)}",
+    content
+)
+
+if count != 1:
+    raise SystemExit(
+        f"Expected exactly one application image entry; found {count}. "
+        "Manifest was not updated."
+    )
+
+manifest.write_text(updated)
+print(f"Updated deployment image to {ecr_uri}:{image_tag}")
+PY
+
+                        echo "Checking manifest changes..."
+                        git diff --check
+                        git diff -- gitops/k8s/deployment.yaml
+
+                        git add gitops/k8s/deployment.yaml
+
+                        if git diff --cached --quiet; then
+                            echo "No GitOps manifest changes to commit."
+                            exit 0
+                        fi
+
+                        git commit -m "Update secure app image to ${IMAGE_TAG}"
+
+                        echo "Pushing GitOps change to GitHub..."
+                        git push \
+                          https://github.com/gansan132/go-web-app.git \
+                          HEAD:main
+
+                        echo "GitOps manifest update completed."
+                    '''
+                }
+            }
+        }
+
     }
     post {
         always {
