@@ -13,6 +13,9 @@ spec:
     server: https://kubernetes.default.svc
     namespace: secure-devsecops
   syncPolicy:
-    syncOptions:
-      - CreateNamespace=true
-      - Prune=false
+     automated:
+      enabled: true
+      prune: false
+      selfHeal: true
+     syncOptions:
+       - CreateNamespace=true
