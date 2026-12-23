@@ -47,6 +47,7 @@ pipeline {
                     mkdir -p "$REPORT_DIR"
                     semgrep scan \
                       --config auto \
+                      --exclude "$REPORT_DIR/**" \
                       --json \
                       --output "$REPORT_DIR/semgrep-report.json" .
                 '''
@@ -249,7 +250,7 @@ PY
     post {
         always {
             archiveArtifacts(
-                artifacts: 'security/reports/**/*',
+                artifacts: 'security/reports/**',
                 allowEmptyArchive: true,
                 fingerprint: true
             )
