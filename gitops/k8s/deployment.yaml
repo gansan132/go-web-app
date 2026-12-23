@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: go-web-app
-          image: 829786863239.dkr.ecr.ap-south-2.amazonaws.com/secure-devsecops-go-app:jenkins-7
+          image: 829786863239.dkr.ecr.ap-south-2.amazonaws.com/secure-devsecops-go-app:jenkins-8
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
